@@ -1,3 +1,34 @@
+# OmniPad CE — DualSense Haptics Fork
+
+Fork of [jpemendonca/OmniPad-CE](https://github.com/jpemendonca/OmniPad-CE) adding standalone PS5 DualSense haptics translation and GameSir Nova 2 Lite 2.4 GHz dongle support, with no PC, Remote Play, or physical DualSense dependency.
+
+## What this fork adds
+
+- **Universal PS5 `SceAudioOut2` haptics capture (FW 13.60 verified):** Reads kernel `vm_map_entry` segment names (`+0x150` on FW >= 6.00, `+0x142` on older FW) inside `orbis_audiod` to locate `/SceAuOut2ChPShmP<pid>C<ctx>P6000*` without per-game offsets. Selects the highest matching game PID and resets DSP, AGC, and FIFO state cleanly on every game switch.
+- **Dual-band DSP & closed-loop ERM physics:** Double-precision 2nd-order Butterworth crossover (`LP85 Hz` mid for heavy left motor, `HP105 Hz` L/R + stereo side for fast small right motor), crest-factor blending, hybrid transient/sustain separation, and a closed-loop velocity observer with rising-edge-safe active-coast braking.
+- **Real-time 5 ms pacing FIFO:** Handles both single-grain titles (*Monster Hunter Wilds*, `256` frames / `5.33 ms`) and batched-write titles (*Onimusha*, `1024` frames / `21.33 ms`, 4 × 256-frame bursts) without collapsing multi-grain bursts into a single pulse.
+- **Silence-frozen bounded AGC:** Normalizes mastering level across titles (`0.80x–1.65x`), updates only on active grains above gate margin, and freezes completely during silence/menus so idle noise never drifts up.
+- **USB rumble protocols (per-driver ERM profiles):**
+  - **XInput (`PADDRV_RUMBLE_XINPUT`, 8-byte, 5 ms + 2 ms express):** Hardware-verified on **GameSir Nova 2 Lite (`3537:1098`)**, standby receiver `3537:2106` ignored.
+  - **Xbox One / Series GIP (`PADDRV_RUMBLE_GIP`, 13-byte `0x09`, 10 ms cap):** Spec-verified against Linux `xpad.c` & SDL3 `SDL_hidapi_xboxone.c`. Routes DualSense adaptive trigger vibration/resistance to physical LT/RT impulse triggers and sends `on_dur=0, repeat=0` on stop. **Awaiting community hardware confirmation.**
+  - **Sony DualShock 4 USB (`PADDRV_RUMBLE_DS4`, 32-byte `0x05`, 8 ms cap):** Spec-verified against Linux `hid-playstation.c` & SDL3 `SDL_hidapi_ps4.c` (`valid_flag0=0x01`, motor-only so lightbar RGB is untouched; Horipad/XIM4 excluded). **Awaiting community hardware confirmation.**
+- **Dashboard controls:** Live enable, gain, noise gate, sustain, trigger mix, and `/api/haptics` diagnostics on port `8810` (moved from `8105` to avoid proxy conflicts), saved to `/data/anypad/haptics.cfg`.
+
+## Tested hardware & games
+
+| Setup | Firmware | Result |
+|---|---|---|
+| GameSir Nova 2 Lite (`3537:1098`, 2.4G dongle) | PS5 FW 13.60 | Tested input, standby ignore (`3537:2106`), rumble, and live haptics |
+| *Monster Hunter Wilds* (`16 KB` SHM, `256`-frame grains) | PS5 FW 13.60 | Verified heavy/light separation, menu restraint, Charge Blade multi-hits, idle silence |
+| *Onimusha* (`48 KB` SHM, `1024`-frame / 4-grain batches) | PS5 FW 13.60 | Verified pacing FIFO, AGC lift, light hits, and live game switching to/from *Wilds* |
+| Xbox One/Series GIP & DualShock 4 USB | — | Unit-tested wire formats only; not yet tested on console |
+
+Bluetooth haptics forwarding is intentionally out of scope for this fork (USB/2.4G only).
+
+**Credits:** Built on [jpemendonca/OmniPad-CE](https://github.com/jpemendonca/OmniPad-CE) (GPL-3.0). Early `orbis_audiod` haptics exploration builds on `@cemitoc`'s prior FW 11.40 work (upstream Issue #19).
+
+---
+
 # OmniPad CE (Community Edition)
 
 Use third-party controllers on a jailbroken PS5 (FW 7.00 – 13.60). They plug in over USB, connect through a 2.4 GHz dongle, or connect over Bluetooth through a USB adapter. Each one shows up on the console as a DualSense for players 2 to 4.
