@@ -23,9 +23,9 @@ static char g_root[256];
 static const char *k_release =
     "{\"tag_name\":\"v1.8.0\",\"name\":\"1.8.0\",\"body\":\"notes\",\"author\":{\"name\":\"x\"},\"assets\":["
     "{\"name\":\"payloads.json\",\"browser_download_url\":\"https://github.com/o/r/releases/download/v1.8.0/payloads.json\",\"digest\":\"sha256:00\"},"
-    "{\"name\":\"OmniPad-CE.elf\",\"size\":599896,\"uploader\":{\"name\":\"y\"},"
+    "{\"name\":\"OmniPad-Haptics.elf\",\"size\":599896,\"uploader\":{\"name\":\"y\"},"
     "\"digest\":\"sha256:20EB94631A785F6D88048E96E4695C24887E9307FD4A6910333FF864613AC31B\","
-    "\"browser_download_url\":\"https://github.com/o/r/releases/download/v1.8.0/OmniPad-CE.elf\"}]}";
+    "\"browser_download_url\":\"https://github.com/o/r/releases/download/v1.8.0/OmniPad-Haptics.elf\"}]}";
 
 static void hex(const unsigned char *in, size_t n, char *out)
 {
@@ -90,7 +90,7 @@ static void test_upd_parse_release_githubAnswer_findsThePayloadAsset(void)
     /* assert */
     CHECK(ok, "a release with the ELF and its digest is read (%s)", err);
     CHECK(ok && !strcmp(tag, "v1.8.0"), "the tag is read, got %s", tag);
-    CHECK(ok && strstr(url, "/OmniPad-CE.elf") != NULL, "the ELF's link is taken, not another asset's, got %s", url);
+    CHECK(ok && strstr(url, "/OmniPad-Haptics.elf") != NULL, "the ELF's link is taken, not another asset's, got %s", url);
     CHECK(ok && !strcmp(sha, "20eb94631a785f6d88048e96e4695c24887e9307fd4a6910333ff864613ac31b"), "the SHA-256 is read in lower case, got %s", sha);
 }
 
@@ -98,8 +98,8 @@ static void test_upd_parse_release_noDigestOrNoAsset_isRefused(void)
 {
     /* arrange */
     char tag[64], url[512], sha[65], err[192] = "";
-    const char *no_digest = "{\"tag_name\":\"v1.8.0\",\"assets\":[{\"name\":\"OmniPad-CE.elf\","
-                            "\"browser_download_url\":\"https://github.com/o/r/releases/download/v1.8.0/OmniPad-CE.elf\"}]}";
+    const char *no_digest = "{\"tag_name\":\"v1.8.0\",\"assets\":[{\"name\":\"OmniPad-Haptics.elf\","
+                            "\"browser_download_url\":\"https://github.com/o/r/releases/download/v1.8.0/OmniPad-Haptics.elf\"}]}";
     const char *no_asset = "{\"tag_name\":\"v1.8.0\",\"assets\":[]}";
 
     /* act */
@@ -108,7 +108,7 @@ static void test_upd_parse_release_noDigestOrNoAsset_isRefused(void)
 
     /* assert */
     CHECK(!a, "a release without a SHA-256 is not used");
-    CHECK(!b && strstr(err, "no OmniPad-CE.elf"), "a release without the ELF says so, got '%s'", err);
+    CHECK(!b && strstr(err, "no OmniPad-Haptics.elf"), "a release without the ELF says so, got '%s'", err);
 }
 
 static void test_upd_file_ok_magicSizeAndSum_areChecked(void)
@@ -270,7 +270,7 @@ static void write_staged_elf(const char *state_dir, int with_sig, const char *ma
         size_t mlen = strlen(marker) + 1;
         memcpy(data + marker_off, marker, mlen);
     }
-    snprintf(path, sizeof(path), "%s/update/OmniPad-CE.elf", state_dir);
+    snprintf(path, sizeof(path), "%s/update/OmniPad-Haptics.elf", state_dir);
     FILE *f = fopen(path, "wb");
     fwrite(data, 1, sizeof(data), f);
     fclose(f);
@@ -307,7 +307,7 @@ static void test_upd_handoff_markerCrossing64kBoundary_sendsElfAndKeepsFile(void
     make_state_dir(dir, sizeof(dir), "ho_boundary");
     /* Put "omnipad-version:1.9.0" across the 65536-byte chunk boundary */
     write_staged_elf(dir, 1, "omnipad-version:1.9.0", 65536 - 10, want_sha);
-    snprintf(elf_path, sizeof(elf_path), "%s/update/OmniPad-CE.elf", dir);
+    snprintf(elf_path, sizeof(elf_path), "%s/update/OmniPad-Haptics.elf", dir);
     CHECK(fake_elfldr_start(&srv), "fake elfldr listens on loopback");
 
     /* act */
@@ -348,7 +348,7 @@ static void test_upd_handoff_sameVersionAndMarkerPriority_avoidsLoop(void)
     /* Marker says 1.7.4 while stale version.txt says 1.9.0: marker wins and avoids a loop */
     write_staged_elf(dir, 1, "omnipad-version:1.7.4", 1024, NULL);
     write_staged_version_txt(dir, "1.9.0");
-    snprintf(elf_path, sizeof(elf_path), "%s/update/OmniPad-CE.elf", dir);
+    snprintf(elf_path, sizeof(elf_path), "%s/update/OmniPad-Haptics.elf", dir);
 
     /* act */
     int r = upd_handoff_to(dir, "1.7.4", unused_loopback_port());
@@ -365,7 +365,7 @@ static void test_upd_handoff_olderStaged_removesObsoleteFiles(void)
     make_state_dir(dir, sizeof(dir), "ho_older");
     write_staged_elf(dir, 1, "omnipad-version:1.7.0", 1024, NULL);
     write_staged_version_txt(dir, "1.7.0");
-    snprintf(elf_path, sizeof(elf_path), "%s/update/OmniPad-CE.elf", dir);
+    snprintf(elf_path, sizeof(elf_path), "%s/update/OmniPad-Haptics.elf", dir);
     snprintf(ver_path, sizeof(ver_path), "%s/update/version.txt", dir);
 
     /* act */
@@ -384,7 +384,7 @@ static void test_upd_handoff_foreignElf_isIgnored(void)
     make_state_dir(dir, sizeof(dir), "ho_foreign");
     write_staged_elf(dir, 0, "omnipad-version:9.9.9", 1024, NULL);
     write_staged_version_txt(dir, "9.9.9");
-    snprintf(elf_path, sizeof(elf_path), "%s/update/OmniPad-CE.elf", dir);
+    snprintf(elf_path, sizeof(elf_path), "%s/update/OmniPad-Haptics.elf", dir);
 
     /* act */
     int r = upd_handoff_to(dir, "1.7.4", unused_loopback_port());
@@ -400,7 +400,7 @@ static void test_upd_handoff_loaderUnavailable_returnsZeroAndKeepsFile(void)
     char dir[300], elf_path[320];
     make_state_dir(dir, sizeof(dir), "ho_noloader");
     write_staged_elf(dir, 1, "omnipad-version:1.9.0", 1024, NULL);
-    snprintf(elf_path, sizeof(elf_path), "%s/update/OmniPad-CE.elf", dir);
+    snprintf(elf_path, sizeof(elf_path), "%s/update/OmniPad-Haptics.elf", dir);
 
     /* act */
     int r = upd_handoff_to(dir, "1.7.4", unused_loopback_port());

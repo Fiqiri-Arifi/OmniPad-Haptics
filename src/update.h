@@ -7,7 +7,7 @@
 /* Version marker compiled into the binary so an older copy can read this build's version. */
 const char *upd_version_marker(void);
 
-/* Checks <state_dir>/update/OmniPad-CE.elf on start-up. If it is a valid newer OmniPad ELF,
+/* Checks <state_dir>/update/OmniPad-Haptics.elf on start-up. If it is a valid newer OmniPad ELF,
  * sends it to elfldr on 127.0.0.1:9021 and returns 1 so the caller exits without booting.
  * Removes obsolete staged files older than ANYPAD_VERSION. Returns 0 to continue booting. */
 int upd_handoff(const char *state_dir);

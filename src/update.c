@@ -20,8 +20,8 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#define RELEASE_API           "https://api.github.com/repos/jpemendonca/OmniPad-CE/releases/latest"
-#define ASSET_NAME            "OmniPad-CE.elf"
+#define RELEASE_API           "https://api.github.com/repos/Fiqiri-Arifi/OmniPad-Haptics/releases/latest"
+#define ASSET_NAME            "OmniPad-Haptics.elf"
 #define VERSION_FILE          "version.txt"
 #define VERSION_MARKER_PREFIX "omnipad-version:"
 #define PAYLOAD_SIG           "OmniPad CE"

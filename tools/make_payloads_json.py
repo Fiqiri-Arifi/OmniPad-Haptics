@@ -3,15 +3,15 @@
 repository; schema in its CUSTOM_REPOSITORIES.md): payloads.json with this release's ELF and its
 SHA-256, and icons.json with the OmniPad icon.
 
-    python3 tools/make_payloads_json.py [dist/OmniPad-CE.elf] [--date YYYY-MM-DD]
+    python3 tools/make_payloads_json.py [dist/OmniPad-Haptics.elf] [--date YYYY-MM-DD]
 
 Both files go next to the ELF and are uploaded with it to the GitHub release (issue 16). GitHub
 serves the newest release's copy at a fixed address, the one users add to the manager:
 
-    https://github.com/jpemendonca/OmniPad-CE/releases/latest/download/payloads.json
+    https://github.com/Fiqiri-Arifi/OmniPad-Haptics/releases/latest/download/payloads.json
 
 `latest` skips pre-releases, so test builds never reach users this way. `filename` stays
-OmniPad-CE.elf, so an autoload entry in the manager keeps working across updates.
+OmniPad-Haptics.elf, so an autoload entry in the manager keeps working across updates.
 
     python3 tools/make_payloads_json.py --self-test
 
@@ -30,7 +30,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = "Fiqiri-Arifi/OmniPad-Haptics"
-ASSET = "OmniPad-CE.elf"
+ASSET = "OmniPad-Haptics.elf"
 ICON = os.path.join(ROOT, "assets", "icon128.png")
 ICON_KEY = "omnipad"
 ICON_MAX = 12288          # characters of one data URI, the manager's limit

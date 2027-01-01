@@ -5,7 +5,7 @@ include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk
 
 VERSION   := $(shell sed -E -n 's/.*ANYPAD_VERSION[[:space:]]+"([^"]+)".*/\1/p' src/version.h | tr -d '\r')
 BUILD_NUM := $(shell sed -E -n 's/.*ANYPAD_BUILD[[:space:]]+([0-9]+).*/\1/p' src/version.h | tr -d '\r')
-ELF       := dist/OmniPad-CE-$(VERSION)-b$(BUILD_NUM).elf
+ELF       := dist/OmniPad-Haptics-$(VERSION)-b$(BUILD_NUM).elf
 BUILD     := build/ps5
 GEN       := $(BUILD)/gen
 
@@ -27,10 +27,10 @@ OBJS := $(patsubst src/%.c,$(BUILD)/%.o,$(SRCS))
 $(ELF): $(OBJS)
 	@mkdir -p dist
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
-	@cp $@ dist/OmniPad-CE-$(VERSION).elf
-	@cp $@ dist/OmniPad-CE.elf
+	@cp $@ dist/OmniPad-Haptics-$(VERSION).elf
+	@cp $@ dist/OmniPad-Haptics.elf
 	@echo "[+] Built successfully: $@"
-	@echo "[+] Canonical artifact: dist/OmniPad-CE.elf"
+	@echo "[+] Canonical artifact: dist/OmniPad-Haptics.elf"
 
 HEADERS := $(wildcard src/*.h src/bt/*.h)
 

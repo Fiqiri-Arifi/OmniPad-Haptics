@@ -19,8 +19,8 @@ endif
 
 send: ps5
 	@echo "[*] Sending payload to PS5 $(PS5_HOST):$(PS5_PORT)..."
-	nc -w 5 $(PS5_HOST) $(PS5_PORT) < dist/OmniPad-CE-*.elf || \
-	python3 -c "import socket, glob; f=open(glob.glob('dist/OmniPad-CE-*.elf')[0],'rb').read(); s=socket.create_connection(('$(PS5_HOST)', $(PS5_PORT)), timeout=5); s.sendall(f); s.close(); print('[+] Envio concluido!')"
+	nc -w 5 $(PS5_HOST) $(PS5_PORT) < dist/OmniPad-Haptics.elf || \
+	python3 -c "import socket; f=open('dist/OmniPad-Haptics.elf','rb').read(); s=socket.create_connection(('$(PS5_HOST)', $(PS5_PORT)), timeout=5); s.sendall(f); s.close(); print('[+] Envio concluido!')"
 
 test: host-test
 

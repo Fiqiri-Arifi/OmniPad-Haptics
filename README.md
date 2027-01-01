@@ -4,7 +4,7 @@ Fork of [jpemendonca/OmniPad-CE](https://github.com/jpemendonca/OmniPad-CE) addi
 
 ## Download
 
-- **Latest release:** [GitHub Releases](https://github.com/Fiqiri-Arifi/OmniPad-Haptics/releases/latest) (`OmniPad-CE.elf`)
+- **Latest release:** [GitHub Releases](https://github.com/Fiqiri-Arifi/OmniPad-Haptics/releases/latest) (`OmniPad-Haptics.elf`)
 - **PS5 Payload Manager custom repository URL:**
   ```
   https://github.com/Fiqiri-Arifi/OmniPad-Haptics/releases/latest/download/payloads.json
@@ -98,11 +98,11 @@ Full tables with VID:PID: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## Quick start
 
-1. Download `OmniPad-CE.elf` from [Releases](../../releases).
+1. Download `OmniPad-Haptics.elf` from [Releases](../../releases).
 2. Get it to the PS5 **and start it**. Sending the file is not enough. Any payload loader works, and these are common:
-   - **Prospero Manager:** send `OmniPad-CE.elf`, then press **Launch**.
-   - **USB drive and a payload manager:** copy `OmniPad-CE.elf` to the root of a USB drive formatted as exFAT, plug it into the PS5, and start it from your payload manager.
-   - **PLK Payload Manager:** send `OmniPad-CE.elf`, then press **Launch**.
+   - **Prospero Manager:** send `OmniPad-Haptics.elf`, then press **Launch**.
+   - **USB drive and a payload manager:** copy `OmniPad-Haptics.elf` to the root of a USB drive formatted as exFAT, plug it into the PS5, and start it from your payload manager.
+   - **PLK Payload Manager:** send `OmniPad-Haptics.elf`, then press **Launch**.
 
    A notification "OmniPad ... running" confirms it started. No notification means it did not start.
 
