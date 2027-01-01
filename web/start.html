@@ -109,7 +109,8 @@ const I18N = {
  * running. It asks the payload in two ways at once, an XHR and an image: the console's browser
  * lets different kinds of request through in different situations. The first answer opens the
  * dashboard. */
-const PANEL = 'http://127.0.0.1:8105/?tv=1', PING = 'http://127.0.0.1:8105/ping';
+const ORIGIN = (location.origin && location.origin !== 'null') ? location.origin : 'http://127.0.0.1:8810';
+const PANEL = ORIGIN + '/?tv=1', PING = ORIGIN + '/ping';
 let lang = '';
 try { lang = localStorage.getItem('omnipad.lang') || ''; } catch (e) { /* private mode */ }
 if (!I18N[lang]) lang = I18N[(navigator.language || '').slice(0, 2)] ? navigator.language.slice(0, 2) : 'en';
