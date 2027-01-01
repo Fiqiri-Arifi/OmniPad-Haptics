@@ -32,6 +32,9 @@ extern uint64_t sceKernelGetProcessTime(void);
  * same process at once would fail or corrupt each other's code-cave patch. */
 static pthread_mutex_t g_ptrace_mutex = PTHREAD_MUTEX_INITIALIZER;
 
+int debug_trylock(void) { return pthread_mutex_trylock(&g_ptrace_mutex) == 0; }
+void debug_unlock(void) { pthread_mutex_unlock(&g_ptrace_mutex); }
+
 static uint64_t g_orig_authid = 0;
 static uint8_t  g_orig_caps[16] = {0};
 static int      g_has_orig = 0;

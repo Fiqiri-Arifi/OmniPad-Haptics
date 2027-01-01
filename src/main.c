@@ -12,6 +12,7 @@
 #include "ui_text.h"
 #include "rest.h"
 #include "update.h"
+#include "haptics.h"
 #include "util.h"
 
 #include <stdio.h>
@@ -123,7 +124,11 @@ int main(int argc, char **argv)
             if (old_pid > 1 && old_pid != getpid()) {
                 log_line("main: Terminating stale PID %d", (int)old_pid);
                 kill(old_pid, SIGTERM);
-                usleep(50000);
+                /* Wait up to 3 s for old instance to finish vpad_cleanup_all() and release /dev/klog */
+                for (int w = 0; w < 30; w++) {
+                    if (kill(old_pid, 0) != 0) break;
+                    usleep(100000);
+                }
             }
         }
     }
@@ -153,8 +158,14 @@ int main(int argc, char **argv)
         log_line("main: Warning: unable to elevate credentials");
     }
 
-    /* 2. Initialize Virtual DualSense subsystem */
+    /* 2. Initialize Virtual DualSense subsystem.
+     * Seed default Touchpad rule for GameSir Nova 2 Lite (3537:1098) on first install so View (-)
+     * opens the Map in PS5 titles like Monster Hunter Wilds instead of the PS5 Create overlay. */
+    int first_remap = (access(STATE_DIR "/remap.txt", F_OK) != 0);
     remap_init(STATE_DIR "/remap.txt");
+    if (first_remap) {
+        remap_set(0x3537, 0x1098, "create=touchpad");
+    }
 
     if (!vpad_init()) {
         log_line("main: Fatal: vpad_init failed");
@@ -166,19 +177,22 @@ int main(int argc, char **argv)
         log_line("main: Warning: usb_hotplug_init failed (USB disabled)");
     }
 
+    /* 3a. Start Dual-Band 48 kHz Haptics & ERM Rumble engine */
+    haptics_start();
+
     /* 3b. Our own USB Bluetooth adapter, for wireless pads (the internal radio stays with the DualSense) */
     bt_adapter_init();
 
-    /* 4. Initialize Web Dashboard */
-    if (!web_init(ANYPAD_DEFAULT_PORT)) {
+    /* 4. Initialize Web Dashboard (auto-falls back if preferred port is occupied) */
+    int web_port = web_init(ANYPAD_DEFAULT_PORT);
+    if (!web_port) {
         log_line("main: Warning: web_init failed");
+        web_port = ANYPAD_DEFAULT_PORT;
     }
-
-    /* 4a. A newer release on GitHub, installed when the user asks on the dashboard */
-    upd_init(STATE_DIR, controller_connected);
+    (void)controller_connected;
 
     /* 4b. OmniPad tile in the Media tab, opening the dashboard on the console itself */
-    launcher_install(ANYPAD_DEFAULT_PORT);
+    launcher_install(web_port);
 
     /* 5. Initialize TCP frame testing stream */
     tcp_stream_init(ANYPAD_TCP_STREAM_PORT);
@@ -187,7 +201,7 @@ int main(int argc, char **argv)
     char ip[INET_ADDRSTRLEN];
     if (local_ipv4(ip, sizeof(ip)))
         notify_ps5(ui_text(UI_RUNNING_IP),
-                   ANYPAD_VERSION, ip, ANYPAD_DEFAULT_PORT);
+                   ANYPAD_VERSION, ip, web_port);
     else
         notify_ps5(ui_text(UI_RUNNING),
                    ANYPAD_VERSION);
@@ -229,6 +243,7 @@ int main(int argc, char **argv)
     tcp_stream_cleanup();
     upd_stop();
     web_cleanup();
+    haptics_stop();
     bt_adapter_cleanup();
     usb_hotplug_cleanup();
     vpad_cleanup_all();

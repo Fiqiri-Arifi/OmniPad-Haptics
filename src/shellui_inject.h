@@ -8,6 +8,10 @@
 int elevate_privileges(void);
 void restore_privileges(void);
 
+/* Shared lock with mdbg readers (orbis_audiod haptics) so mdbg never overlaps SceShellUI ptrace */
+int debug_trylock(void);
+void debug_unlock(void);
+
 /* Process search */
 pid_t find_process_by_name(const char *name);
 
