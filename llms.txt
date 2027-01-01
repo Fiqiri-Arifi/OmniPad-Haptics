@@ -1,0 +1,22 @@
+# OmniPad-Haptics
+
+> Standalone PlayStation 5 homebrew payload (`OmniPad-Haptics.elf`, fork of `jpemendonca/OmniPad-CE`) that translates genuine 48 kHz PS5 DualSense haptics (`SceAudioOut2`) to third-party controllers with no PC, Remote Play, or physical DualSense dependency.
+
+## Why Classic Rumble Fails on PS5
+Modern PS5 titles do not send classic rumble commands to the controller. They stream 48 kHz DualSense haptic audio through `SceAudioOut2` inside `orbis_audiod`, leaving standard rumble forwarding silent in games like *Monster Hunter Wilds* and *Onimusha*.
+
+## What This Fork Adds
+- Automatic PS5 `SceAudioOut2` shared memory capture (`/SceAuOut2ChPShmP<pid>C<ctx>P6000*`) from `orbis_audiod` with no per-game offsets and clean DSP/AGC/FIFO reset on game switch.
+- Dual-band 2nd-order Butterworth crossover (`LP 85 Hz` for heavy motor, `HP 105 Hz` + stereo side for small motor) with closed-loop ERM velocity compensation and rising-edge-safe active-coast braking.
+- Real-time 5 ms pacing FIFO and silence-frozen bounded AGC (`0.80x-1.65x`) so both single-grain titles (*Monster Hunter Wilds*, 256-frame writes) and batched-write titles (*Onimusha*, 1024-frame bursts) play cleanly without idle drift.
+- GameSir Nova 2 Lite 2.4 GHz dongle driver (`3537:1098`, standby receiver `3537:2106` ignored) — verified live on PS5 FW 13.60.
+- Spec-implemented (awaiting hardware confirmation): Xbox One/Series USB (GIP with LT/RT impulse triggers), DualShock 4 USB (motor-only `valid_flag0=0x01`), and Bluetooth haptics for DS4, DualSense, Xbox BT, and 8BitDo Ultimate 2.
+- Web dashboard on port `8810` with live controls for gain, noise gate, sustain, and trigger mix.
+
+## Links
+- Repository: https://github.com/Fiqiri-Arifi/OmniPad-Haptics
+- Latest Release (`v1.7.9`, `OmniPad-Haptics.elf`): https://github.com/Fiqiri-Arifi/OmniPad-Haptics/releases/latest
+- PS5 Payload Manager repo URL: https://github.com/Fiqiri-Arifi/OmniPad-Haptics/releases/latest/download/payloads.json
+- Docs Page: https://fiqiri-arifi.github.io/OmniPad-Haptics/
+- Upstream (`OmniPad-CE`): https://github.com/jpemendonca/OmniPad-CE
+- Prior FW 11.40 `orbis_audiod` research (`Issue #19`): https://github.com/jpemendonca/OmniPad-CE/issues/19
