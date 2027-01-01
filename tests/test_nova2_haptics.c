@@ -15,6 +15,7 @@
 
 /* Stub used only when linking haptics.c on host without usb_hotplug.c */
 int usb_hotplug_rumble_pads(void) { return 0; }
+int bt_adapter_rumble_pads(void) { return 0; }
 int elevate_privileges(void) { return 1; }
 int debug_trylock(void) { return 1; }
 void debug_unlock(void) {}

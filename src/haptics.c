@@ -1,5 +1,6 @@
 #include "haptics.h"
 #include "usb_hotplug.h"
+#include "bt_adapter.h"
 #include "shellui_inject.h"
 #include "log.h"
 #include "util.h"
@@ -1032,7 +1033,7 @@ static void *haptics_worker(void *arg)
             continue;
         }
 #ifdef __PROSPERO__
-        if (usb_hotplug_rumble_pads() <= 0) {
+        if (usb_hotplug_rumble_pads() + bt_adapter_rumble_pads() <= 0) {
             g_live_large = 0;
             g_live_small = 0;
             /* Locate once in idle every ~5 s so dashboard diagnostics show FW 13.60 lock status */

@@ -6,6 +6,8 @@
 #include "joycon_join.h"
 #include "ps5_vpad.h"
 #include "usb_hotplug.h"
+#include "haptics.h"
+#include "pad_rumble.h"
 #include "pad_types.h"
 #include "log.h"
 #include "capture.h"
@@ -100,6 +102,10 @@ typedef struct {
     long     silent_since;   /* when it was reported silent; 0: reporting */
     long     silent_logged;  /* when the transport counters were last logged for it */
     joycon_t jc;             /* side NONE for any other pad */
+    pad_rumble_state_t rumble_st;
+    long     rumble_at;
+    uint8_t  last_l2;
+    uint8_t  last_r2;
 } bt_pad_t;
 
 static struct {
@@ -993,6 +999,8 @@ static void on_state(void *ud, int hs, const pad_state *st)
     }
     pad_state_t s;
     to_slot_state(&s, st, info);
+    g_bt.pads[hs].last_l2 = s.l2;
+    g_bt.pads[hs].last_r2 = s.r2;
     vpad_update(g_bt.pads[hs].vslot, &s);
 }
 
@@ -1010,6 +1018,8 @@ static void on_report(void *ud, int hs, uint16_t vid, uint16_t pid, const unsign
 /* When the last background search round started; 0: none yet */
 static long g_search_round_at;
 
+static void forward_bt_rumble(host_t *h, long now);
+
 static void on_disconnect(void *ud, int hs)
 {
     if (hs < 0 || hs >= HOST_MAX_PADS) return;
@@ -1026,6 +1036,10 @@ static void on_disconnect(void *ud, int hs)
     g_bt.pads[hs].vslot = -1;
     g_bt.pads[hs].jc.mate = -1;
     g_bt.pads[hs].jc.side = JOYCON_NONE;
+    pad_rumble_state_reset(&g_bt.pads[hs].rumble_st);
+    g_bt.pads[hs].rumble_at = 0;
+    g_bt.pads[hs].last_l2 = 0;
+    g_bt.pads[hs].last_r2 = 0;
     if (mate >= 0) {
         g_bt.pads[mate].jc.mate = -1;
         g_bt.pads[mate].vslot = -1;
@@ -1058,6 +1072,10 @@ static void run_host(bt_dev_t *d)
     for (int i = 0; i < HOST_MAX_PADS; i++) {
         g_bt.pads[i].vslot = -1;
         g_bt.pads[i].jc.mate = -1;
+        pad_rumble_state_reset(&g_bt.pads[i].rumble_st);
+        g_bt.pads[i].rumble_at = 0;
+        g_bt.pads[i].last_l2 = 0;
+        g_bt.pads[i].last_r2 = 0;
     }
     joycons_update_quiet();
 
@@ -1103,6 +1121,7 @@ static void run_host(bt_dev_t *d)
         host_poll(h, 10);
 
         long now = now_ms();
+        forward_bt_rumble(h, now);
         if (now - last_publish > 250) {
             last_publish = now;
             publish(h);
@@ -1269,6 +1288,10 @@ int bt_adapter_init(void)
     for (int i = 0; i < HOST_MAX_PADS; i++) {
         g_bt.pads[i].vslot = -1;
         g_bt.pads[i].jc.mate = -1;
+        pad_rumble_state_reset(&g_bt.pads[i].rumble_st);
+        g_bt.pads[i].rumble_at = 0;
+        g_bt.pads[i].last_l2 = 0;
+        g_bt.pads[i].last_r2 = 0;
     }
     if (pthread_create(&g_bt.thread, NULL, bt_worker, NULL) != 0) {
         log_line("bt: worker thread not started");
@@ -1318,6 +1341,84 @@ int bt_adapter_forget_all(void)
     if (ok) g_bt.forget_req = 1;
     pthread_mutex_unlock(&g_bt.lock);
     return ok;
+}
+
+#define BT_RUMBLE_EVERY_MS 50  /* 20 Hz, matches SDL3 BT rumble rate cap */
+
+static int bt_profile_has_rumble(const char *prof)
+{
+    if (!prof) return 0;
+    return strcmp(prof, "DualShock 4") == 0 ||
+           strcmp(prof, "DualSense") == 0 ||
+           strcmp(prof, "Xbox") == 0 ||
+           strcmp(prof, "8BitDo Ultimate 2") == 0;
+}
+
+static void forward_bt_rumble(host_t *h, long now)
+{
+    for (int i = 0; i < HOST_MAX_PADS; i++) {
+        bt_pad_t *p = &g_bt.pads[i];
+        if (p->vslot < 0 || !p->info.profile || !bt_profile_has_rumble(p->info.profile)) continue;
+        if (!host_connected(h, i)) continue;
+        if (now - p->rumble_at < BT_RUMBLE_EVERY_MS) continue;
+        p->rumble_at = now;
+
+        vpad_feedback_t fb;
+        memset(&fb, 0, sizeof(fb));
+        fb.l2_effect[0] = 0x05;
+        fb.r2_effect[0] = 0x05;
+        vpad_get_feedback(p->vslot, &fb);
+
+        uint8_t hap_lg = 0, hap_sm = 0;
+        /* Peek when a USB pad is active so BT never starves the USB 5 ms pacing FIFO */
+        if (usb_hotplug_rumble_pads() > 0) haptics_peek_levels(&hap_lg, &hap_sm);
+        else haptics_consume_levels(&hap_lg, &hap_sm);
+
+        pad_rumble_profile_t prof;
+        memset(&prof, 0, sizeof(prof));
+        int is_xbox = (strcmp(p->info.profile, "Xbox") == 0);
+        if (is_xbox) {
+            prof.floor_large = 20; prof.floor_small = 14;
+            prof.tau_up_large = 22.0f; prof.tau_down_large = 48.0f;
+            prof.tau_up_small = 9.0f;  prof.tau_down_small = 19.0f;
+            prof.has_impulse_triggers = 1;
+        } else if (strcmp(p->info.profile, "8BitDo Ultimate 2") == 0) {
+            prof.floor_large = 20; prof.floor_small = 14;
+            prof.tau_up_large = 24.0f; prof.tau_down_large = 52.0f;
+            prof.tau_up_small = 9.5f;  prof.tau_down_small = 20.0f;
+            prof.has_impulse_triggers = 0;
+        } else {
+            prof.floor_large = 18; prof.floor_small = 14;
+            prof.tau_up_large = 26.0f; prof.tau_down_large = 55.0f;
+            prof.tau_up_small = 9.0f;  prof.tau_down_small = 18.0f;
+            prof.has_impulse_triggers = 0;
+        }
+        prof.min_interval_ms = BT_RUMBLE_EVERY_MS;
+
+        pad_rumble_t want;
+        pad_rumble_mix_for_profile(&p->rumble_st, fb.large, fb.small,
+                                   fb.l2_effect, fb.r2_effect,
+                                   p->last_l2, p->last_r2,
+                                   hap_lg, hap_sm,
+                                   haptics_trigger_pct(),
+                                   &prof, &want);
+        if (is_xbox) {
+            host_set_rumble_triggers(h, i, want.large_pwm, want.small_pwm, want.l2, want.r2);
+        } else {
+            host_set_rumble(h, i, want.large_pwm, want.small_pwm);
+        }
+    }
+}
+
+int bt_adapter_rumble_pads(void)
+{
+    int n = 0;
+    pthread_mutex_lock(&g_bt.lock);
+    for (int i = 0; i < HOST_MAX_PADS; i++) {
+        if (g_bt.pads[i].vslot >= 0 && bt_profile_has_rumble(g_bt.pads[i].info.profile)) n++;
+    }
+    pthread_mutex_unlock(&g_bt.lock);
+    return n;
 }
 
 int bt_adapter_status_json(char *out, int n)

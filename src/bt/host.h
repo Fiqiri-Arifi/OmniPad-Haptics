@@ -73,6 +73,9 @@ int  host_rumble_test(host_t *h, int slot, uint8_t strong, uint8_t weak, int ms)
  * Returns 0 if the pad is not connected or has no rumble. */
 int  host_set_rumble(host_t *h, int slot, uint8_t strong, uint8_t weak);
 
+/* OmniPad: game rumble plus impulse trigger motors (lt/rt 0..100) for Xbox BT pads. */
+int  host_set_rumble_triggers(host_t *h, int slot, uint8_t strong, uint8_t weak, uint8_t lt, uint8_t rt);
+
 int  host_connected(const host_t *h, int slot);
 int  host_paired_count(const host_t *h);
 /* OmniPad: pads with a link up, ready or still being set up, and whether or

@@ -271,8 +271,29 @@ static void test_switch_parse_simpleReport_placesButtonsByPosition(void)
     }
 }
 
+static void test_xbox_output_impulseTriggers_and_zeroStop(void)
+{
+    /* arrange */
+    const pad_profile *p = open_profile(0x045E, 0x0B13);
+    pad_output on = { .strong = 128, .weak = 64, .lt = 40, .rt = 80 };
+    pad_output off = { 0 };
+    uint8_t b[16];
+
+    /* act */
+    int n_on = p->build_output(g_ctx, &on, b, sizeof b);
+    CHECK(n_on == 9, "xbox_output returns 9 bytes, got %d", n_on);
+    CHECK(b[0] == 0x03 && b[1] == 0x0F && b[2] == 40 && b[3] == 80 &&
+          b[4] == 50 && b[5] == 25 && b[6] == 0xFF && b[7] == 0x00 && b[8] == 0xEB,
+          "xbox_output encodes LT/RT triggers, rounded motors, and active duration");
+
+    int n_off = p->build_output(g_ctx, &off, b, sizeof b);
+    CHECK(n_off == 9 && b[2] == 0 && b[3] == 0 && b[4] == 0 && b[5] == 0 && b[6] == 0 && b[8] == 0,
+          "xbox_output clears duration and repeat when all 4 motors are 0");
+}
+
 int main(void)
 {
+    test_xbox_output_impulseTriggers_and_zeroStop();
     test_switch_parse_simpleReport_placesButtonsByPosition();
     test_profile_find_validatedPads_keepTheirProfile();
     test_xbox_parse_realFrames_readSticks();

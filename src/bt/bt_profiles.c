@@ -335,20 +335,30 @@ static int xbox_parse(void *ctx, const uint8_t *r, int n, pad_state *st)
 
 /* Output report 0x03, as sent over Bluetooth: all four motors
  * enabled, trigger motors, main motors (0..100), on for 2.55 s, no delay,
- * repeated 235 times: in effect until the next report. */
+ * repeated 235 times: in effect until the next report.
+ * OmniPad: forward lt/rt impulse triggers and send on_dur=0, repeat=0 when all 4 motors are 0. */
 static int xbox_output(void *ctx, const pad_output *o, uint8_t *b, int max)
 {
+    uint8_t lt = o->lt > 100 ? 100 : o->lt;
+    uint8_t rt = o->rt > 100 ? 100 : o->rt;
+    uint8_t strong = o->strong ? (uint8_t)(((unsigned)o->strong * 100u + 127u) / 255u) : 0;
+    uint8_t weak   = o->weak   ? (uint8_t)(((unsigned)o->weak   * 100u + 127u) / 255u) : 0;
+    int any_on;
+
     (void)ctx;
     if (max < 9) return 0;
+    if (o->strong && strong == 0) strong = 1;
+    if (o->weak   && weak   == 0) weak   = 1;
+    any_on = (lt || rt || strong || weak);
     b[0] = 0x03;
     b[1] = 0x0F;
-    b[2] = 0;
-    b[3] = 0;
-    b[4] = (uint8_t)(o->strong * 100 / 255);
-    b[5] = (uint8_t)(o->weak * 100 / 255);
-    b[6] = 0xFF;
+    b[2] = lt;
+    b[3] = rt;
+    b[4] = strong;
+    b[5] = weak;
+    b[6] = any_on ? 0xFF : 0x00;
     b[7] = 0x00;
-    b[8] = 0xEB;
+    b[8] = any_on ? 0xEB : 0x00;
     return 9;
 }
 

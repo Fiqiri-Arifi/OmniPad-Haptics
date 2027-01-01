@@ -553,7 +553,8 @@ static void handle_client(int cfd)
             (unsigned)hd.rms_low_milli, (unsigned)hd.rms_high_milli,
             (unsigned)hd.hap_large, (unsigned)hd.hap_small,
             (unsigned)fb0.large, (unsigned)fb0.small,
-            (unsigned)r0.large_pwm, (unsigned)r0.small_pwm, usb_hotplug_rumble_pads(),
+            (unsigned)r0.large_pwm, (unsigned)r0.small_pwm,
+            usb_hotplug_rumble_pads() + bt_adapter_rumble_pads(),
             hd.gain_pct, hd.gate_milli, hd.sustain_pct, hd.trigger_pct,
             hd.agc_low_pct, hd.agc_high_pct, esc_msg);
         int hlen = (int)strlen(hjson);

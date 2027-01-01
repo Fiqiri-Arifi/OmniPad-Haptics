@@ -23,7 +23,7 @@ Fork of [jpemendonca/OmniPad-CE](https://github.com/jpemendonca/OmniPad-CE) addi
 | *Onimusha* (`48 KB` SHM, `1024`-frame / 4-grain batches) | PS5 FW 13.60 | Verified pacing FIFO, AGC lift, light hits, and live game switching to/from *Wilds* |
 | Xbox One/Series GIP & DualShock 4 USB | — | Unit-tested wire formats only; not yet tested on console |
 
-Bluetooth haptics forwarding is intentionally out of scope for this fork (USB/2.4G only).
+- **Bluetooth rumble & haptics (`50 ms / 20 Hz`):** Reuses the existing `src/bt/` output encoders for **DualShock 4**, **DualSense**, **Xbox One/Series** (with real LT/RT impulse triggers and safe zero-stop), and **8BitDo Ultimate 2**. Peeks haptics while a USB pad is active so BT never starves the USB 5 ms pacing FIFO. **Awaiting community BT hardware confirmation.**
 
 **Credits:** Built on [jpemendonca/OmniPad-CE](https://github.com/jpemendonca/OmniPad-CE) (GPL-3.0). Early `orbis_audiod` haptics exploration builds on `@cemitoc`'s prior FW 11.40 work (upstream Issue #19).
 

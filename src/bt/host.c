@@ -8,10 +8,10 @@
 #include <string.h>
 
 static const pad_output k_player_colours[HOST_MAX_PADS] = {
-    { 0, 0, 0x00, 0x00, 0x40, 1 },      /* blue */
-    { 0, 0, 0x40, 0x00, 0x00, 2 },      /* red */
-    { 0, 0, 0x00, 0x40, 0x00, 3 },      /* green */
-    { 0, 0, 0x20, 0x00, 0x20, 4 },      /* pink */
+    { 0, 0, 0x00, 0x00, 0x40, 1, 0, 0 }, /* blue */
+    { 0, 0, 0x40, 0x00, 0x00, 2, 0, 0 }, /* red */
+    { 0, 0, 0x00, 0x40, 0x00, 3, 0, 0 }, /* green */
+    { 0, 0, 0x20, 0x00, 0x20, 4, 0, 0 }, /* pink */
 };
 
 
@@ -2190,10 +2190,11 @@ static void link_step(host_t *h, link_t *l, long now)
     if (l->rumble_until && now >= l->rumble_until) {
         l->rumble_until = 0;
         l->out.strong = l->out.weak = 0;
+        l->out.lt = l->out.rt = 0;
         log_line("pad %s: test rumble over: motors off %s", addr_str(l->addr),
                  send_output(h, l) ? "sent" : "NOT sent");
     }
-    if (l->prof->rumble_refresh_ms && (l->out.strong || l->out.weak) &&
+    if (l->prof->rumble_refresh_ms && (l->out.strong || l->out.weak || l->out.lt || l->out.rt) &&
         now - l->t_out >= l->prof->rumble_refresh_ms)
         send_output(h, l);
 }
@@ -2545,9 +2546,28 @@ int host_set_rumble(host_t *h, int slot, uint8_t strong, uint8_t weak)
     l = &h->links[slot];
     if (!l->used || !l->ready || !l->prof || !l->prof->build_output) return 0;
     if (l->rumble_until) return 1;              /* a test from the page has the motors */
-    if (l->out.strong == strong && l->out.weak == weak) return 1;
+    if (l->out.strong == strong && l->out.weak == weak && l->out.lt == 0 && l->out.rt == 0) return 1;
     l->out.strong = strong;
     l->out.weak = weak;
+    l->out.lt = 0;
+    l->out.rt = 0;
+    return send_output(h, l);
+}
+
+/* OmniPad: forward grip rumble + impulse triggers (0..100) to Xbox Bluetooth pads. */
+int host_set_rumble_triggers(host_t *h, int slot, uint8_t strong, uint8_t weak, uint8_t lt, uint8_t rt)
+{
+    link_t *l;
+
+    if (!h || slot < 0 || slot >= HOST_MAX_PADS) return 0;
+    l = &h->links[slot];
+    if (!l->used || !l->ready || !l->prof || !l->prof->build_output) return 0;
+    if (l->rumble_until) return 1;
+    if (l->out.strong == strong && l->out.weak == weak && l->out.lt == lt && l->out.rt == rt) return 1;
+    l->out.strong = strong;
+    l->out.weak = weak;
+    l->out.lt = lt;
+    l->out.rt = rt;
     return send_output(h, l);
 }
 
@@ -2562,6 +2582,8 @@ int host_rumble_test(host_t *h, int slot, uint8_t strong, uint8_t weak, int ms)
     if (ms > 5000) ms = 5000;
     l->out.strong = strong;
     l->out.weak = weak;
+    l->out.lt = 0;
+    l->out.rt = 0;
     if (!strong && !weak) {             /* Stop: at once */
         l->rumble_until = 0;
         log_line("pad %s: test rumble stopped", addr_str(l->addr));

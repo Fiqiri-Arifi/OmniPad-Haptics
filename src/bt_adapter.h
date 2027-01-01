@@ -24,4 +24,7 @@ void bt_adapter_drop_pads(void);
 /* Adapter and pad state for the dashboard, as a JSON object. Returns its length. */
 int bt_adapter_status_json(char *out, int n);
 
+/* Number of connected Bluetooth pads that accept rumble/haptics output. */
+int bt_adapter_rumble_pads(void);
+
 #endif /* BT_ADAPTER_H */

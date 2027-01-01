@@ -47,6 +47,7 @@ typedef struct {
     uint8_t strong, weak;           /* rumble motors, 0..255 */
     uint8_t r, g, b;                /* light bar, where there is one */
     uint8_t player;                 /* 1-based player number */
+    uint8_t lt, rt;                 /* OmniPad: impulse triggers, 0..100 (Xbox BT) */
 } pad_output;
 
 typedef struct {
