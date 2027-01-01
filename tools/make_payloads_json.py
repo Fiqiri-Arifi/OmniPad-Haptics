@@ -29,13 +29,13 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO = "jpemendonca/OmniPad-CE"
+REPO = "Fiqiri-Arifi/OmniPad-Haptics"
 ASSET = "OmniPad-CE.elf"
 ICON = os.path.join(ROOT, "assets", "icon128.png")
 ICON_KEY = "omnipad"
 ICON_MAX = 12288          # characters of one data URI, the manager's limit
-DESCRIPTION = ("Third-party controllers on the PS5 as DualSense pads for players 2 to 4: USB, "
-               "2.4 GHz dongles, and Bluetooth through a USB adapter. Dashboard on port 8105.")
+DESCRIPTION = ("OmniPad CE fork with standalone PS5 DualSense haptics translation (FW 13.60+). "
+               "Dashboard on port 8810.")
 
 
 def read_version():
@@ -48,11 +48,11 @@ def read_version():
 
 def catalog(version, sha, date):
     return {
-        "name": "OmniPad CE",
+        "name": "OmniPad-Haptics",
         "icons_url": "icons.json",
         "payloads": [{
-            "id": "omnipad-ce",
-            "name": "OmniPad CE",
+            "id": "omnipad-haptics",
+            "name": "OmniPad-Haptics",
             "filename": ASSET,
             "url": f"https://github.com/{REPO}/releases/download/v{version}/{ASSET}",
             "version": f"v{version}",
@@ -60,7 +60,7 @@ def catalog(version, sha, date):
             "description": DESCRIPTION,
             "category": "Utilities & Tools",
             "checksum": sha,
-            "author": "jpemendonca",
+            "author": "Fiqiri-Arifi",
             "icon_key": ICON_KEY,
             "source": f"https://github.com/{REPO}",
             "details_url": f"https://github.com/{REPO}#readme",

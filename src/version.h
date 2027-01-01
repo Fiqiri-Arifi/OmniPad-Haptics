@@ -4,10 +4,10 @@
 #define ANYPAD_NAME             "OmniPad CE"
 /* Test builds pass their own label and number (make -f tools/ps5.mk VERSION=... BUILD_NUM=...) */
 #ifndef ANYPAD_VERSION
-#define ANYPAD_VERSION          "1.7.7-nova2"
+#define ANYPAD_VERSION          "1.7.8"
 #endif
 #ifndef ANYPAD_BUILD
-#define ANYPAD_BUILD            143
+#define ANYPAD_BUILD            144
 #endif
 #define ANYPAD_AUTHOR           "Diego Lima & PS5 Scene Community"
 #define ANYPAD_DESCRIPTION      "USB, 2.4G dongle, Bluetooth & Dual-Band Haptics for PS5 (FW 7.00 - 14.42)"

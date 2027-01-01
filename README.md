@@ -2,6 +2,14 @@
 
 Fork of [jpemendonca/OmniPad-CE](https://github.com/jpemendonca/OmniPad-CE) adding standalone PS5 DualSense haptics translation and GameSir Nova 2 Lite 2.4 GHz dongle support, with no PC, Remote Play, or physical DualSense dependency.
 
+## Download
+
+- **Latest release:** [GitHub Releases](https://github.com/Fiqiri-Arifi/OmniPad-Haptics/releases/latest) (`OmniPad-CE.elf`)
+- **PS5 Payload Manager custom repository URL:**
+  ```
+  https://github.com/Fiqiri-Arifi/OmniPad-Haptics/releases/latest/download/payloads.json
+  ```
+
 ## What this fork adds
 
 - **Universal PS5 `SceAudioOut2` haptics capture (FW 13.60 verified):** Reads kernel `vm_map_entry` segment names (`+0x150` on FW >= 6.00, `+0x142` on older FW) inside `orbis_audiod` to locate `/SceAuOut2ChPShmP<pid>C<ctx>P6000*` without per-game offsets. Selects the highest matching game PID and resets DSP, AGC, and FIFO state cleanly on every game switch.
