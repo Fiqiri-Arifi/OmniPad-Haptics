@@ -1,4 +1,4 @@
-# OmniPad CE — DualSense Haptics Fork
+# OmniPad-Haptics
 
 Fork of [jpemendonca/OmniPad-CE](https://github.com/jpemendonca/OmniPad-CE) adding standalone PS5 DualSense haptics translation and GameSir Nova 2 Lite 2.4 GHz dongle support, with no PC, Remote Play, or physical DualSense dependency.
 
