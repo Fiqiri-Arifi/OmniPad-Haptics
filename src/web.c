@@ -12,6 +12,8 @@
 #include "util.h"
 #include "capture.h"
 #include "update.h"
+#include "haptics.h"
+#include "pad_rumble.h"
 #include "web_index.h"  /* generated from web/index.html by tools/embed_web.py */
 #include "web_start.h"  /* generated from web/start.html */
 
@@ -134,7 +136,8 @@ static int open_listener(int quiet)
     sin.sin_addr.s_addr = INADDR_ANY;
 
     int bound = 0;
-    for (int retry = 0; retry < 10; retry++) {
+    int max_tries = quiet ? 1 : 4;
+    for (int retry = 0; retry < max_tries; retry++) {
         if (bind(fd, (struct sockaddr *)&sin, sizeof(sin)) == 0) {
             bound = 1;
             break;
@@ -142,7 +145,7 @@ static int open_listener(int quiet)
         if (retry == 0 && !quiet) {
             log_line("web: port %d busy, waiting for release...", g_port);
         }
-        usleep(250000); /* 250ms */
+        if (retry + 1 < max_tries) usleep(250000); /* 250ms */
     }
 
     if (!bound || listen(fd, 8) != 0) {
@@ -174,10 +177,19 @@ static void reopen_listener(const char *why)
     }
 }
 
+int web_bound_port(void)
+{
+    return g_server_running ? g_port : 0;
+}
+
 int web_init(int port)
 {
-    g_port = port;
-    g_server_fd = open_listener(0);
+    /* Try preferred port first; if occupied by another PS5 payload, scan +1..+8 */
+    for (int delta = 0; delta <= 8; delta++) {
+        g_port = port + delta;
+        g_server_fd = open_listener(delta > 0);
+        if (g_server_fd >= 0) break;
+    }
     if (g_server_fd < 0) return 0;
 
     g_started_at = now_ms();
@@ -190,8 +202,8 @@ int web_init(int port)
         return 0;
     }
 
-    log_line("web: Dashboard server listening at http://0.0.0.0:%d/", port);
-    return 1;
+    log_line("web: Dashboard server listening at http://0.0.0.0:%d/", g_port);
+    return g_port;
 }
 
 /* One value of a query string, with its %XX decoded. Stops at the end of the value or of out. */
@@ -517,6 +529,61 @@ static void handle_client(int cfd)
         return;
     }
     /* Recordings for tools/record_pads.py: no control on the page */
+    else if (strncmp(req, "GET /api/haptics", 16) == 0) {
+        haptics_diag_t hd;
+        haptics_get_diag(&hd);
+        pad_rumble_t r0;
+        usb_hotplug_get_rumble(0, &r0);
+        vpad_feedback_t fb0;
+        memset(&fb0, 0, sizeof(fb0));
+        vpad_get_feedback(0, &fb0);
+        char esc_msg[256];
+        json_escape(esc_msg, sizeof(esc_msg), hd.status_msg);
+        char hjson[1024];
+        snprintf(hjson, sizeof(hjson),
+            "{\"enabled\":%s,\"found\":%s,\"pid\":%d,\"region_size\":%llu,\"sig_off\":%u,\"live_off\":%u,"
+            "\"slot_a\":%u,\"slot_b\":%u,\"grains\":%u,\"rms_low_milli\":%u,\"rms_high_milli\":%u,"
+            "\"hap_large\":%u,\"hap_small\":%u,\"classic_large\":%u,\"classic_small\":%u,"
+            "\"pwm_large\":%u,\"pwm_small\":%u,\"rumble_pads\":%d,"
+            "\"gain_pct\":%d,\"gate_milli\":%d,\"sustain_pct\":%d,\"trigger_pct\":%d,"
+            "\"agc_low_pct\":%d,\"agc_high_pct\":%d,\"status\":\"%s\"}",
+            hd.enabled ? "true" : "false", hd.found ? "true" : "false", hd.pid,
+            (unsigned long long)hd.region_size, (unsigned)hd.sig_off, (unsigned)hd.live_off,
+            (unsigned)hd.active_slot_a, (unsigned)hd.active_slot_b, (unsigned)hd.grains_processed,
+            (unsigned)hd.rms_low_milli, (unsigned)hd.rms_high_milli,
+            (unsigned)hd.hap_large, (unsigned)hd.hap_small,
+            (unsigned)fb0.large, (unsigned)fb0.small,
+            (unsigned)r0.large_pwm, (unsigned)r0.small_pwm, usb_hotplug_rumble_pads(),
+            hd.gain_pct, hd.gate_milli, hd.sustain_pct, hd.trigger_pct,
+            hd.agc_low_pct, hd.agc_high_pct, esc_msg);
+        int hlen = (int)strlen(hjson);
+        res_len = snprintf(res, sizeof(res),
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n"
+            "Access-Control-Allow-Origin: *\r\nContent-Length: %d\r\nConnection: close\r\n\r\n", hlen);
+        write(cfd, res, (size_t)res_len);
+        write_all(cfd, hjson, (size_t)hlen);
+    }
+    else if (strncmp(req, "POST /api/haptics", 17) == 0) {
+        int en = query_int(req, "enabled=", -1);
+        int gain = query_int(req, "gain_pct=", -1);
+        int gate = query_int(req, "gate_milli=", -1);
+        int sust = query_int(req, "sustain_pct=", -1);
+        int trig = query_int(req, "trigger_pct=", -1);
+        if (en >= 0) haptics_set_enabled(en);
+        haptics_set_tuning(gain, gate, sust, trig);
+        haptics_save_cfg();
+        reply_json(cfd, "{\"status\":\"saved\"}");
+    }
+    else if (strncmp(req, "POST /api/rumble_test", 21) == 0) {
+        int slot = query_int(req, "slot=", 0);
+        int lg = query_int(req, "large=", 180);
+        int sm = query_int(req, "small=", 140);
+        int ms = query_int(req, "ms=", 400);
+        if (lg < 0) lg = 0; if (lg > 255) lg = 255;
+        if (sm < 0) sm = 0; if (sm > 255) sm = 255;
+        int ok = usb_hotplug_test_rumble(slot, (uint8_t)lg, (uint8_t)sm, ms);
+        reply_json(cfd, ok ? "{\"status\":\"rumbling\"}" : "{\"status\":\"no_rumble_pad\"}");
+    }
     else if (strncmp(req, "POST /api/capture_start", 23) == 0) {
         int slot = query_int(req, "slot=", -1);
         int ok = slot >= 0 && slot < MAX_SLOTS && capture_start(slot, query_int(req, "seconds=", 120));

@@ -9,6 +9,7 @@
  *   GET /omnipad.appcache  the AppCache manifest of /start, changed with the page and the version
  *   GET /ping, /ping.gif   "omnipad-ok" and a 1x1 GIF, readable from any origin */
 int web_init(int port);
+int web_bound_port(void);
 void web_cleanup(void);
 
 #endif /* WEB_H */

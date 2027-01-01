@@ -613,6 +613,27 @@
       </section>
     </div>
 
+    <section class="panel" aria-labelledby="hHap">
+      <h2><span id="hHap">Dual-Band Haptics &amp; ERM Rumble</span><span class="pill" id="hapPill">—</span></h2>
+      <div class="stats">
+        <div class="stat"><div class="k">Low &lt;135 Hz (RMS)</div><div class="v" id="vHapLow">0</div></div>
+        <div class="stat"><div class="k">High &gt;135 Hz (RMS)</div><div class="v" id="vHapHigh">0</div></div>
+        <div class="stat"><div class="k">Heavy Motor PWM</div><div class="v" id="vPwmLg">0 / 255</div></div>
+        <div class="stat"><div class="k">Light Motor PWM</div><div class="v" id="vPwmSm">0 / 255</div></div>
+        <div class="stat"><div class="k">Haptics Gain (<span id="lblHapGain">100%</span>)</div><div class="v"><input type="range" id="slHapGain" min="30" max="300" step="5" value="100" style="width:100%"></div></div>
+        <div class="stat"><div class="k">Silence Gate (<span id="lblHapGate">4</span>)</div><div class="v"><input type="range" id="slHapGate" min="0" max="30" step="1" value="4" style="width:100%"></div></div>
+        <div class="stat"><div class="k">Roar Sustain (<span id="lblHapSust">45%</span>)</div><div class="v"><input type="range" id="slHapSust" min="0" max="100" step="5" value="45" style="width:100%"></div></div>
+        <div class="stat"><div class="k">Trigger Feel (<span id="lblHapTrig">100%</span>)</div><div class="v"><input type="range" id="slHapTrig" min="0" max="200" step="10" value="100" style="width:100%"></div></div>
+      </div>
+      <div class="note" id="hapStatus">Initializing haptics telemetry…</div>
+      <div class="actions">
+        <button type="button" id="btnHapToggle">Haptics: ON</button>
+        <button type="button" class="ghost" id="btnTestHeavy">Test Heavy (Left)</button>
+        <button type="button" class="ghost" id="btnTestLight">Test Light (Right)</button>
+        <button type="button" class="ghost" id="btnTestBoth">Test Dual Hit</button>
+      </div>
+    </section>
+
     <section class="panel" aria-labelledby="hBt">
       <h2><span id="hBt"></span><span class="pill" id="btPill">—</span></h2>
       <div class="stats">
@@ -2781,6 +2802,52 @@
     pollState();
     pollLog();
     loadRemap();
+
+    /* ---------- Dual-Band Haptics & ERM Rumble live controls ---------- */
+    let hapLoaded = false, hapDragging = false, hapEnabled = true;
+    async function saveHapCfg() {
+      const g = $('slHapGain').value, gt = $('slHapGate').value, s = $('slHapSust').value, tr = $('slHapTrig').value;
+      try {
+        await fetch(`/api/haptics?enabled=${hapEnabled ? 1 : 0}&gain_pct=${g}&gate_milli=${gt}&sustain_pct=${s}&trigger_pct=${tr}`, { method: 'POST' });
+      } catch (e) {}
+      hapDragging = false;
+    }
+    [['slHapGain', 'lblHapGain', '%'], ['slHapGate', 'lblHapGate', ''], ['slHapSust', 'lblHapSust', '%'], ['slHapTrig', 'lblHapTrig', '%']].forEach(([sid, lid, suf]) => {
+      $(sid).addEventListener('input', () => { hapDragging = true; $(lid).textContent = $(sid).value + suf; });
+      $(sid).addEventListener('change', saveHapCfg);
+    });
+    $('btnHapToggle').addEventListener('click', () => { hapEnabled = !hapEnabled; $('btnHapToggle').textContent = hapEnabled ? 'Haptics: ON' : 'Haptics: OFF'; saveHapCfg(); });
+    $('btnTestHeavy').addEventListener('click', () => fetch(`/api/rumble_test?slot=${selected}&large=210&small=0&ms=450`, { method: 'POST' }));
+    $('btnTestLight').addEventListener('click', () => fetch(`/api/rumble_test?slot=${selected}&large=0&small=190&ms=350`, { method: 'POST' }));
+    $('btnTestBoth').addEventListener('click', () => fetch(`/api/rumble_test?slot=${selected}&large=235&small=200&ms=450`, { method: 'POST' }));
+
+    async function pollHaptics() {
+      if (!document.hidden) {
+        try {
+          const r = await fetch('/api/haptics', { cache: 'no-store' });
+          if (r.ok) {
+            const h = await r.json();
+            hapEnabled = !!h.enabled;
+            $('hapPill').textContent = !h.enabled ? 'Disabled' : (h.found ? `orbis_audiod Locked (slot ${h.slot_a}${h.slot_b ? '+' + h.slot_b : ''})` : 'Classic Rumble Only');
+            $('vHapLow').textContent = `${h.rms_low_milli} (drive ${h.hap_large})`;
+            $('vHapHigh').textContent = `${h.rms_high_milli} (drive ${h.hap_small})`;
+            $('vPwmLg').textContent = `${h.pwm_large} / 255`;
+            $('vPwmSm').textContent = `${h.pwm_small} / 255`;
+            $('hapStatus').textContent = `${h.status} · grains processed: ${h.grains} · classic bytes: ${h.classic_large}/${h.classic_small}`;
+            $('btnHapToggle').textContent = h.enabled ? 'Haptics: ON' : 'Haptics: OFF';
+            if (!hapDragging || !hapLoaded) {
+              $('slHapGain').value = h.gain_pct; $('lblHapGain').textContent = h.gain_pct + '%';
+              $('slHapGate').value = h.gate_milli; $('lblHapGate').textContent = String(h.gate_milli);
+              $('slHapSust').value = h.sustain_pct; $('lblHapSust').textContent = h.sustain_pct + '%';
+              $('slHapTrig').value = h.trigger_pct; $('lblHapTrig').textContent = h.trigger_pct + '%';
+              hapLoaded = true;
+            }
+          }
+        } catch (e) {}
+      }
+      setTimeout(pollHaptics, 250);
+    }
+    pollHaptics();
   })();
   </script>
 </body>
