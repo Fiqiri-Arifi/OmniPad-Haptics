@@ -211,10 +211,10 @@ static const pad_driver_t k_drivers[] = {
     { 0x057e, 0x201a, "Nintendo NSO Controller (USB)",  CTRL_NINTENDO_SWITCH_PRO, WIRED, 0, PADDRV_SLOW_START | PADDRV_STICK_CAL, parse_switch_pro_usb, NULL },
 
     /* Sony */
-    { 0x054c, 0x05c4, "Sony DualShock 4 (USB)",         CTRL_SONY_DS4, WIRED, 0, 0, NULL,
+    { 0x054c, 0x05c4, "Sony DualShock 4 (USB)",         CTRL_SONY_DS4, WIRED, 0, PADDRV_RUMBLE_DS4, NULL,
       "PS5 FW 13.60, USB cable (CUH-ZCT1)" },
-    { 0x054c, 0x09cc, "Sony DualShock 4 (USB)",         CTRL_SONY_DS4, WIRED, 0, 0, NULL, NULL },
-    { 0x054c, 0x0ba0, "Sony DualShock 4 (USB)",         CTRL_SONY_DS4, WIRED, 0, 0, NULL, NULL },
+    { 0x054c, 0x09cc, "Sony DualShock 4 (USB)",         CTRL_SONY_DS4, WIRED, 0, PADDRV_RUMBLE_DS4, NULL, NULL },
+    { 0x054c, 0x0ba0, "Sony DualShock 4 (USB)",         CTRL_SONY_DS4, WIRED, 0, PADDRV_RUMBLE_DS4, NULL, NULL },
     { 0x054c, 0x0268, "Sony DualShock 3 (USB)",         CTRL_SONY_DS3, WIRED, 0, 0, NULL, NULL },
 
     /* Hori: licensed PS4 pads that speak the DS4 protocol (report 0x01) */
@@ -224,14 +224,14 @@ static const pad_driver_t k_drivers[] = {
     /* Microsoft: the 360 pad speaks XInput, One/Series pads speak GIP */
     { 0x045e, 0x028e, "Xbox 360 / Machenike (XInput)",  CTRL_XBOX_XINPUT, WIRED, 0,
       PADDRV_XINPUT_LED_OUT | PADDRV_X360_KEEPALIVE, NULL, NULL },
-    { 0x045e, 0x02d1, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP, NULL, NULL },
-    { 0x045e, 0x02dd, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP, NULL, NULL },
-    { 0x045e, 0x02e3, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP, NULL, NULL },
-    { 0x045e, 0x02ea, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP, NULL, NULL },
-    { 0x045e, 0x0b00, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP, NULL, NULL },
-    { 0x045e, 0x0b05, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP, NULL, NULL },
-    { 0x045e, 0x0b12, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP | PADDRV_SHARE_END_26, NULL, NULL },
-    { 0x045e, 0x0b13, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP, NULL, NULL },
+    { 0x045e, 0x02d1, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP | PADDRV_RUMBLE_GIP, NULL, NULL },
+    { 0x045e, 0x02dd, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP | PADDRV_RUMBLE_GIP, NULL, NULL },
+    { 0x045e, 0x02e3, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP | PADDRV_RUMBLE_GIP, NULL, NULL },
+    { 0x045e, 0x02ea, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP | PADDRV_RUMBLE_GIP, NULL, NULL },
+    { 0x045e, 0x0b00, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP | PADDRV_RUMBLE_GIP, NULL, NULL },
+    { 0x045e, 0x0b05, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP | PADDRV_RUMBLE_GIP, NULL, NULL },
+    { 0x045e, 0x0b12, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP | PADDRV_RUMBLE_GIP | PADDRV_SHARE_END_26, NULL, NULL },
+    { 0x045e, 0x0b13, "Xbox Controller (USB/XInput)",   CTRL_XBOX_XINPUT, WIRED, 0, PADDRV_GIP | PADDRV_RUMBLE_GIP, NULL, NULL },
 
     /* Machenike, ShanWan, Thunderobot, GameSir (cable, dongle and PC modes) */
     { 0x2345, 0xe02f, "MACHENIKE G5 Pro / ShanWan Pad", CTRL_XBOX_XINPUT, DONGLE, IDLE_DONGLE_MS, PADDRV_XINPUT_LED_OUT, NULL, NULL },
@@ -242,19 +242,27 @@ static const pad_driver_t k_drivers[] = {
     /* GameSir G7 SE on its cable: an Xbox-licensed pad that speaks GIP (interfaces ff/47/d0), as the
      * Series cable does. Read as XInput, its GIP keep-alive held seven buttons, Create among them (the
      * console took screenshots), and its counter climbed on the left stick (report 89RJ). */
-    { 0x3537, 0x1075, "GameSir G7 SE",                  CTRL_XBOX_XINPUT, WIRED,  0, PADDRV_GIP, NULL, NULL },
+    { 0x3537, 0x1075, "GameSir G7 SE",                  CTRL_XBOX_XINPUT, WIRED,  0, PADDRV_GIP | PADDRV_RUMBLE_GIP, NULL, NULL },
     { 0x3537, 0x1082, "GameSir G7 SE (HID mode)",       CTRL_GENERIC_HID, WIRED,  0, 0, parse_gamesir_hid, NULL },
     { 0x3537, 0x1022, "GameSir G7 Pro",                 CTRL_XBOX_XINPUT, WIRED,  0, PADDRV_XINPUT_LED_OUT, parse_gamesir_g7_pro, NULL },
-    { 0x3537, 0,      "MACHENIKE G5 Pro / ShanWan Pad", CTRL_XBOX_XINPUT, WIRED,  0, PADDRV_XINPUT_LED_OUT, NULL, NULL },
+    /* GameSir Nova 2 Lite 2.4 GHz receiver enumerates as 3537:2106 (HID standby) while the pad is off,
+     * then re-enumerates as 3537:1098 (XInput ff/5d/01) once the pad links. Ignoring 3537:2106 prevents
+     * a phantom virtual DualSense slot and extra login prompt when the pad is powered down. */
+    { 0x3537, 0x2106, "GameSir 2.4G Receiver (Standby)", CTRL_UNKNOWN,    DONGLE, 0, PADDRV_IGNORE, NULL,
+      "PS5 FW 13.60, Nova 2 Lite receiver with pad off" },
+    { 0x3537, 0x1098, "GameSir Nova 2 Lite (2.4G)",     CTRL_XBOX_XINPUT, DONGLE, 0,
+      PADDRV_XINPUT_LED_OUT | PADDRV_RUMBLE_XINPUT, NULL, "PS5 FW 13.60, 2.4G dongle" },
+    { 0x3537, 0,      "GameSir XInput Controller",      CTRL_XBOX_XINPUT, WIRED,  0,
+      PADDRV_XINPUT_LED_OUT | PADDRV_RUMBLE_XINPUT, NULL, NULL },
     { 0x0e8f, 0,      "MACHENIKE G5 Pro / ShanWan Pad", CTRL_XBOX_XINPUT, WIRED,  0, PADDRV_XINPUT_LED_OUT, NULL, NULL },
     { 0x1a34, 0xf517, "Machenike 2.4G Wireless Dongle", CTRL_XBOX_XINPUT, DONGLE, IDLE_DONGLE_MS, PADDRV_XINPUT_LED_OUT, NULL,
       "PS5 FW 13.60, 2.4G dongle (original author)" },
     { 0x1a34, 0,      "ShanWan Gamepad",                CTRL_XBOX_XINPUT, DONGLE, IDLE_DONGLE_MS, PADDRV_XINPUT_LED_OUT, NULL, NULL },
 
     /* 8BitDo Ultimate Wired for Xbox (issue 32): licensed pads that speak GIP, like the GameSir G7 SE above */
-    { 0x2dc8, 0x2002, "8BitDo Ultimate Wired for Xbox", CTRL_XBOX_XINPUT, WIRED,  0, PADDRV_GIP, NULL, NULL },
-    { 0x2dc8, 0x2003, "8BitDo Ultimate Wired for Xbox", CTRL_XBOX_XINPUT, WIRED,  0, PADDRV_GIP, NULL, NULL },
-    { 0x2dc8, 0x2015, "8BitDo Ultimate Wired for Xbox", CTRL_XBOX_XINPUT, WIRED,  0, PADDRV_GIP, NULL, NULL },
+    { 0x2dc8, 0x2002, "8BitDo Ultimate Wired for Xbox", CTRL_XBOX_XINPUT, WIRED,  0, PADDRV_GIP | PADDRV_RUMBLE_GIP, NULL, NULL },
+    { 0x2dc8, 0x2003, "8BitDo Ultimate Wired for Xbox", CTRL_XBOX_XINPUT, WIRED,  0, PADDRV_GIP | PADDRV_RUMBLE_GIP, NULL, NULL },
+    { 0x2dc8, 0x2015, "8BitDo Ultimate Wired for Xbox", CTRL_XBOX_XINPUT, WIRED,  0, PADDRV_GIP | PADDRV_RUMBLE_GIP, NULL, NULL },
     /* 8BitDo receivers and pads in their HID modes */
     /* An Ultimate 2C on this ID sent nothing without the player LED, like 2dc8:3106 (issue 3). Its
      * receiver shows as 2dc8:301c, not claimed, until the pad is on. No idle rule, as on the 3106. */

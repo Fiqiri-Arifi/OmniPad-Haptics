@@ -24,6 +24,10 @@
 #define PADDRV_SHARE_END_26    (1u << 3)  /* Xbox Series: Share is bit 0 of the byte 26 from the report's end; it acts as the touchpad */
 #define PADDRV_SLOW_START      (1u << 4)  /* run its handshake on the reader thread: it can take 15 s */
 #define PADDRV_STICK_CAL       (1u << 5)  /* sticks short of full travel: learn rest and reach, see pad_stick_cal_apply */
+#define PADDRV_RUMBLE_XINPUT   (1u << 6)  /* send 8-byte XInput ERM rumble packets on the interrupt OUT endpoint */
+#define PADDRV_IGNORE          (1u << 7)  /* standby receiver / non-pad USB mode: skip without falling through to vendor catch-all */
+#define PADDRV_RUMBLE_GIP      (1u << 8)  /* send 13-byte Xbox One/Series GIP 0x09 rumble + impulse trigger packets */
+#define PADDRV_RUMBLE_DS4      (1u << 9)  /* send 32-byte Sony DualShock 4 USB 0x05 motor-only rumble packets */
 
 /* What a parser returns for a packet it knows that carries no input, such as a link status packet:
  * not counted or logged as unparsed. 1 is input, 0 a packet it does not know. */

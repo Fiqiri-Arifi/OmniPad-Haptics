@@ -31,7 +31,11 @@ void log_init(const char *path)
 {
     pthread_mutex_lock(&g_log_mutex);
     if (g_log_file) fclose(g_log_file);
+#ifdef _WIN32
+    mkdir("/data/anypad");
+#else
     mkdir("/data/anypad", 0755);
+#endif
     g_log_file = fopen(path, "a");
     pthread_mutex_unlock(&g_log_mutex);
 }
@@ -44,7 +48,12 @@ void log_line(const char *fmt, ...)
     struct tm tm;
 
     gettimeofday(&tv, NULL);
+#ifdef _WIN32
+    time_t tsec = (time_t)tv.tv_sec;
+    localtime_s(&tm, &tsec);
+#else
     localtime_r(&tv.tv_sec, &tm);
+#endif
 
     va_start(ap, fmt);
     vsnprintf(buf, sizeof(buf), fmt, ap);
