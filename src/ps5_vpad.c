@@ -39,6 +39,7 @@ extern int32_t scePadSetProcessPrivilege(int32_t privilege);
 extern int32_t scePadVirtualDeviceAddDevice(void *param, int32_t deviceType);
 extern int32_t scePadVirtualDeviceInsertData(int32_t handle, const void *data);
 extern int32_t scePadVirtualDeviceDeleteDevice(int32_t handle);
+extern int32_t scePadVirtualDeviceGetRemoteSetting(int32_t handle, void *out);
 extern uint64_t sceKernelGetProcessTime(void);
 #endif
 
@@ -964,6 +965,53 @@ uint32_t vpad_take_raw_seen(int slot)
     g_slots[slot].raw_buttons_seen = 0;
     pthread_mutex_unlock(&g_vpad_mutex);
     return seen;
+}
+
+static uint8_t g_remote_seen[MAX_SLOTS][VPAD_REMOTE_LEN];
+static int     g_remote_logged[MAX_SLOTS];
+
+int vpad_read_remote(int slot, uint8_t out[VPAD_REMOTE_LEN])
+{
+    if (slot < 0 || slot >= MAX_SLOTS || !out) return 0;
+    memset(out, 0, VPAD_REMOTE_LEN);
+    pthread_mutex_lock(&g_vpad_mutex);
+    int32_t handle = (g_slots[slot].status == VP_READY) ? g_slots[slot].handle : -1;
+    pthread_mutex_unlock(&g_vpad_mutex);
+    if (handle <= 0) return 0;
+#ifdef __PROSPERO__
+    int ret = scePadVirtualDeviceGetRemoteSetting(handle, out);
+    pthread_mutex_lock(&g_vpad_mutex);
+    int log_it = g_remote_logged[slot] < (ret == 0 ? 40 : 3);
+    if (ret == 0 && memcmp(g_remote_seen[slot], out, VPAD_REMOTE_LEN) == 0) log_it = 0;
+    if (log_it) {
+        g_remote_logged[slot]++;
+        if (ret == 0) memcpy(g_remote_seen[slot], out, VPAD_REMOTE_LEN);
+    }
+    pthread_mutex_unlock(&g_vpad_mutex);
+    if (ret != 0) {
+        if (log_it) log_line("vpad: slot %d GetRemoteSetting(%d) -> 0x%08x", slot, handle, (unsigned)ret);
+        return 0;
+    }
+    if (log_it) {
+        char hex[VPAD_REMOTE_LEN * 2 + 1];
+        for (int i = 0; i < VPAD_REMOTE_LEN; i++) snprintf(hex + i * 2, 3, "%02x", out[i]);
+        log_line("vpad: slot %d remote setting %s", slot, hex);
+    }
+    return 1;
+#else
+    return 0;
+#endif
+}
+
+int vpad_get_feedback(int slot, vpad_feedback_t *out)
+{
+    uint8_t r[VPAD_REMOTE_LEN];
+    if (!out || !vpad_read_remote(slot, r)) return 0;
+    out->large = r[3];
+    out->small = r[4];
+    memcpy(out->l2_effect, r + 10, TRIGGER_EFFECT_LEN);
+    memcpy(out->r2_effect, r + 10 + TRIGGER_EFFECT_LEN, TRIGGER_EFFECT_LEN);
+    return 1;
 }
 
 void vpad_get_slot_info(int slot, vpad_slot_info_t *out)
